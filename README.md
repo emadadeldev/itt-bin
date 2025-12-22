@@ -1,3 +1,2 @@
-# Required eextension
-
-Visual Studio Installer Projects
+### Required extension
+- Visual Studio Installer Projects
