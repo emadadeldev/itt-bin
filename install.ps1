@@ -1,13 +1,17 @@
 $ittPath = "C:\ProgramData\itt"
 $installerPath = "$env:TEMP\installer.msi"
 
-if (-not (Test-Path $ittPath)) {
-    New-Item -ItemType Directory -Path $ittPath -Force | Out-Null
-}
+# Create directory if not exist
+if (-not (Test-Path $ittPath)) { New-Item -ItemType Directory -Path $ittPath -Force | Out-Null }
 
+# Download ITT Packge manager 
 Invoke-WebRequest "https://github.com/emadadeldev/bin/releases/latest/download/installer.msi" -OutFile $installerPath
 
-Start-Process msiexec.exe -ArgumentList "/i `"$installerPath`" /q" -NoNewWindow -Wait
+# Start install ITT Packge manager 
+$process = Start-Process msiexec.exe -ArgumentList "/i `"$installerPath`" /q" -NoNewWindow -Wait -PassThru
+
+# Remove msi file after installation
+if ($process.ExitCode -eq 0) {Remove-Item $installerPath -Force}
 
 # Get the current machine-level Path
 $envPath = [Environment]::GetEnvironmentVariable("Path", [EnvironmentVariableTarget]::Machine)
