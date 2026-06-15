@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2025 Emad Adel. All Rights Reserved.
+﻿// Copyright (c) 2026 Emad Adel. All Rights Reserved.
 // https://github.com/emadadeldev
 using System;
 using System.IO;
@@ -32,14 +32,20 @@ namespace ITT
             switch (args[0].ToLower())
             {
                 case "i":
+                case "-i":
+                case "-install":
                 case "install":
                     await HandleInstallCommand(args);
                     break;
                 case "t":
+                case "-t":
+                case "-tweak":
                 case "tweak":
                     await HandleTweakCommand(args);
                     break;
                 case "-h":
+                case "h":
+                case "help":
                 case "-help":
                     ShowHelp();
                     break;
@@ -54,8 +60,10 @@ namespace ITT
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("\nCommands\n");
             Console.ResetColor();
-            Console.WriteLine("-install, -i\n   Install a package\n");
-            Console.WriteLine("-h, -help\n   Show this help message\n");
+
+            Console.WriteLine("itt\n   Browse the official ITT repository\n");
+            Console.WriteLine("-install\n   Install a package\n");
+            Console.WriteLine("-h, -help\n   Display this help message\n");
         }
 
         static async Task HandleInstallCommand(string[] args)
@@ -211,7 +219,7 @@ namespace ITT
             catch
             {
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"[x] The remote name could not be resolved: 'raw.githubusercontent.com");
+                Console.WriteLine("[x] The required package could not be found, or there may be a problem with your internet connection.");
                 Console.ResetColor();
                 return null;
             }
