@@ -1,4 +1,5 @@
-﻿// Copyright (c) 2026 Emad Adel. All Rights Reserved.
+﻿
+// Copyright (c) 2026 Emad Adel. All Rights Reserved.
 // https://github.com/emadadeldev
 using System;
 using System.IO;
@@ -16,10 +17,8 @@ namespace ITT
 
         static async Task Main(string[] args)
         {
-
             if (args.Length == 0)
             {
-                
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = "https://github.com/emadadeldev/ittea",
@@ -29,33 +28,36 @@ namespace ITT
                 return;
             }
 
-            switch (args[0].ToLower())
+            switch (args[0].ToLowerInvariant())
             {
                 case "i":
                 case "-i":
                 case "-install":
                 case "install":
-                    await HandleInstallCommand(args);
+                    await ProcessInstallCommand(args);
                     break;
+
                 case "t":
                 case "-t":
                 case "-tweak":
                 case "tweak":
-                    await HandleTweakCommand(args);
+                    await ProcessTweakCommand(args);
                     break;
+
                 case "-h":
                 case "h":
                 case "help":
                 case "-help":
-                    ShowHelp();
+                    DisplayHelp();
                     break;
+
                 default:
-                    Console.WriteLine("[x] Unknown command. Use 'itt help'.");
+                    Console.WriteLine("[ERROR] Unknown command. Use 'itt help'.");
                     break;
             }
         }
 
-        static void ShowHelp()
+        static void DisplayHelp()
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("\nCommands\n");
@@ -63,21 +65,25 @@ namespace ITT
 
             Console.WriteLine("itt\n   Browse the official ITT repository\n");
             Console.WriteLine("-install\n   Install a package\n");
+            Console.WriteLine("-tweak\n   Apply a system tweak\n");
             Console.WriteLine("-h, -help\n   Display this help message\n");
         }
 
-        static async Task HandleInstallCommand(string[] args)
+        static async Task ProcessInstallCommand(string[] args)
         {
             if (args.Length < 2)
             {
-                Console.WriteLine("[i] Usage: itt i <package-name>");
+                Console.WriteLine("[INFO] Usage: itt install <package-name>");
                 return;
             }
 
-            var packageNames = args.Skip(1).Where(arg => arg != "-y").ToList();
+            var packageNames = args.Skip(1)
+                .Where(arg => arg != "-y")
+                .ToList();
+
             if (!packageNames.Any())
             {
-                Console.WriteLine("[i] This package not exist on ITT");
+                Console.WriteLine("[INFO] No package specified.");
                 return;
             }
 
@@ -89,56 +95,29 @@ namespace ITT
             }
         }
 
-        static async Task HandleTweakCommand(string[] args)
+        static async Task ProcessTweakCommand(string[] args)
         {
             if (args.Length < 2)
             {
-                Console.WriteLine("[i] Usage: itt t <twaek name>");
+                Console.WriteLine("[INFO] Usage: itt tweak <tweak-name>");
                 return;
             }
 
-            var tewakNames = args.Skip(1).Where(arg => arg != "-y").ToList();
-            if (!tewakNames.Any())
+            var tweakNames = args.Skip(1)
+                .Where(arg => arg != "-y")
+                .ToList();
+
+            if (!tweakNames.Any())
             {
-                Console.WriteLine("[i] This tweak not exist on ITT");
+                Console.WriteLine("[INFO] No tweak specified.");
                 return;
             }
 
             bool autoConfirm = args.Contains("-y");
 
-            foreach (var tweakName in tewakNames)
+            foreach (var tweakName in tweakNames)
             {
-                await InstallTewakAsync(tweakName, autoConfirm);
-            }
-        }
-
-        static void HandleQuickInstallCommand(string filePath)
-        {
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                Console.WriteLine("[i] Usage: itt q <file.itt>");
-                return;
-            }
-
-            string fullPath = Path.GetFullPath(filePath);
-            string script = $"& {{ $(irm irm raw.githubusercontent.com/emadadeldev/ittea/main/itt.ps1 | iex) }} -i {fullPath}";
-
-            ProcessStartInfo psi = new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -Command \"iex \\\"{script}\\\"\"",
-                UseShellExecute = true,
-                Verb = "RunAs"
-            };
-
-            try
-            {
-                var process = Process.Start(psi);
-                process.WaitForExit();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[x] Failed to start process: {ex.Message}");
+                await ApplyTweakAsync(tweakName, autoConfirm);
             }
         }
 
@@ -147,108 +126,201 @@ namespace ITT
             if (!autoConfirm)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("[i] By installing, you accept licenses for the packages.");
+                Console.Write("[INFO] ");
+                Console.ResetColor();
+                Console.WriteLine("By installing, you accept licenses for the packages.");
+
+                Console.Write("Are you sure you want to install package ");
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.Write($"'{packageName}'");
                 Console.ResetColor();
 
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"Are you sure you want to install the package '{packageName}' (y/No)");
-                Console.ResetColor();
+                Console.Write(" (y/N): ");
 
-                string confirmation = Console.ReadLine()?.ToLower();
+                string confirmation = Console.ReadLine()?.Trim().ToLowerInvariant();
+
                 if (confirmation != "yes" && confirmation != "y")
                 {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("[CANCELLED] Installation cancelled.");
+                    Console.ResetColor();
                     return;
                 }
             }
 
-            Console.WriteLine($"[i] Downloading the following package {packageName}");
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.Write("[INFO] ");
+            Console.ResetColor();
+            Console.WriteLine($"Downloading package '{packageName}'...");
 
-            string programDataPath = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string programDataPath = Environment.GetFolderPath(
+                Environment.SpecialFolder.CommonApplicationData);
+
             string ittPath = Path.Combine(programDataPath, "itt");
-            string libPath = Path.Combine(ittPath, "downloads");
+            string downloadsPath = Path.Combine(ittPath, "downloads");
 
-            CreateDirectoriesIfNotExist(ittPath, libPath, packageName);
+            EnsurePackageDirectories(ittPath, downloadsPath, packageName);
 
-            string installScriptContent = await DownloadInstallScript(packageName);
-            await WriteInstallScriptToFile(ittPath, packageName, installScriptContent);
+            string installScriptContent = await DownloadPackageScriptAsync(packageName);
 
-            await ExecuteInstallScriptInSameSession(ittPath, packageName);
+            if (installScriptContent == null)
+                return;
+
+            bool saved = SavePackageScript(
+                ittPath, packageName, installScriptContent);
+
+            if (!saved)
+                return;
+
+            bool installed = await ExecutePackageInstallationAsync(
+                ittPath, packageName);
+
+            if (!installed)
+                return;
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.Write("[SUCCESS] ");
+            Console.ResetColor();
+            Console.WriteLine($"Package '{packageName}' has been installed successfully.");
         }
 
-        static async Task InstallTewakAsync(string tweakName, bool autoConfirm)
+        static async Task ApplyTweakAsync(string tweakName, bool autoConfirm)
         {
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine($"[+] Applying the following twaeks: {tweakName}");
-            Console.ResetColor();
-
             if (!autoConfirm)
             {
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"Are you sure you want to applying '{tweakName}'? (yes/y to confirm)");
-                string confirmation = Console.ReadLine()?.ToLower();
+                Console.Write("[INFO] ");
+                Console.ResetColor();
+                Console.WriteLine("You are about to apply a system configuration change.");
+
+                Console.Write("Are you sure you want to apply ");
+
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.Write($"'{tweakName}'");
+                Console.ResetColor();
+
+                Console.Write(" (y/N): ");
+
+                string confirmation = Console.ReadLine()?.Trim().ToLowerInvariant();
+
                 if (confirmation != "yes" && confirmation != "y")
                 {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.WriteLine("[CANCELLED] Operation cancelled.");
+                    Console.ResetColor();
                     return;
                 }
             }
 
-            await ExecuteRemoteScript(tweakName);
+            bool applied = await ExecuteRemoteTweakScriptAsync(tweakName);
+
+            if (!applied)
+                return;
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.Write("[SUCCESS] ");
+            Console.ResetColor();
+            Console.WriteLine($"Tweak '{tweakName}' has been applied successfully.");
         }
 
-        static void CreateDirectoriesIfNotExist(string ittPath, string libPath, string packageName)
+        static void EnsurePackageDirectories(
+            string ittPath,
+            string downloadsPath,
+            string packageName)
         {
-            if (!Directory.Exists(ittPath))
-            {
-                Directory.CreateDirectory(ittPath);
-                Directory.CreateDirectory(libPath);
-            }
+            Directory.CreateDirectory(ittPath);
+            Directory.CreateDirectory(downloadsPath);
 
-            string packageFolder = Path.Combine(libPath, packageName);
-            Directory.CreateDirectory(packageFolder);
+            string packageFolder = Path.Combine(downloadsPath, packageName);
             string toolsFolder = Path.Combine(packageFolder, "tools");
+
+            Directory.CreateDirectory(packageFolder);
             Directory.CreateDirectory(toolsFolder);
         }
 
-        static async Task<string> DownloadInstallScript(string packageName)
+        static async Task<string> DownloadPackageScriptAsync(string packageName)
         {
-            string packageUrl = $"https://raw.githubusercontent.com/emadadeldev/itt-packages/main/automation/{packageName}/install.ps1";
+            string packageUrl =
+                $"https://raw.githubusercontent.com/emadadeldev/itt-packages/main/automation/{packageName}/install.ps1";
+
             try
             {
                 return await client.GetStringAsync(packageUrl);
             }
-            catch
+            catch (HttpRequestException)
             {
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine("[x] The required package could not be found, or there may be a problem with your internet connection.");
+                Console.WriteLine("[ERROR] Unable to download the package. Check the package name or your internet connection.");
                 Console.ResetColor();
+
+                return null;
+            }
+            catch (TaskCanceledException)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine("[ERROR] The download request timed out.");
+                Console.ResetColor();
+
                 return null;
             }
         }
 
-        static async Task WriteInstallScriptToFile(string ittPath, string packageName, string installScriptContent)
+        static bool SavePackageScript(
+            string ittPath,
+            string packageName,
+            string installScriptContent)
         {
-            string toolsFolder = Path.Combine(ittPath, "downloads", packageName, "tools");
-            string installScriptPath = Path.Combine(toolsFolder, "install.ps1");
+            string toolsFolder = Path.Combine(
+                ittPath, "downloads", packageName, "tools");
+
+            string installScriptPath = Path.Combine(
+                toolsFolder, "install.ps1");
 
             try
             {
-                using (var writer = new StreamWriter(installScriptPath))
-                {
-                    await writer.WriteAsync(installScriptContent);
-                }
+                Directory.CreateDirectory(toolsFolder);
+                File.WriteAllText(installScriptPath, installScriptContent);
+
+
+                return true;
             }
-            catch 
+            catch (IOException ex)
             {
                 Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"[x] Error writing install");
+                Console.WriteLine($"[ERROR] Unable to save installation script: {ex.Message}");
                 Console.ResetColor();
+
+                return false;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"[ERROR] Access denied: {ex.Message}");
+                Console.ResetColor();
+
+                return false;
             }
         }
 
-        static async Task ExecuteInstallScriptInSameSession(string ittPath, string packageName)
+        static async Task<bool> ExecutePackageInstallationAsync(
+            string ittPath,
+            string packageName)
         {
-            string helperScriptPath = Path.Combine(ittPath, "automation", "functions", "Install-ITTPackage.ps1");
-            string installScriptPath = Path.Combine(ittPath, "downloads", packageName, "tools", "install.ps1");
+            string helperScriptPath = Path.Combine(
+                ittPath, "automation", "functions", "Install-ITTPackage.ps1");
+
+            string installScriptPath = Path.Combine(
+                ittPath, "downloads", packageName, "tools", "install.ps1");
+
+            if (!File.Exists(helperScriptPath) || !File.Exists(installScriptPath))
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine("[ERROR] Required installation files are missing.");
+                Console.ResetColor();
+
+                return false;
+            }
 
             string psScript = $@"
                 $env:PSModulePath = ';{Path.GetDirectoryName(helperScriptPath)}'
@@ -256,13 +328,14 @@ namespace ITT
                 . '{installScriptPath}'
             ";
 
-            // Run PowerShell in the same session using PowerShell APIs
             using (PowerShell ps = PowerShell.Create())
             {
                 ps.AddScript(psScript);
+
                 ps.Streams.Error.DataAdded += (sender, e) =>
                 {
                     var error = ps.Streams.Error[e.Index];
+
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine(error.ToString());
                     Console.ResetColor();
@@ -270,27 +343,54 @@ namespace ITT
 
                 ps.Streams.Information.DataAdded += (sender, e) =>
                 {
-                    var info = ps.Streams.Information[e.Index].ToString();
-                    Console.Write("\r" + info); 
+                    var record = ps.Streams.Information[e.Index];
+                    string info = record.MessageData?.ToString() ?? record.ToString();
+
+                    if (info.Contains("Downloading") && info.Contains("%"))
+                    {
+                        Console.Write("\r" + info.PadRight(Console.WindowWidth - 1));
+                    }
+                    else
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine(info);
+                    }
                 };
 
-                await Task.Run(() => ps.Invoke());
+                try
+                {
+                    await Task.Run(() => ps.Invoke());
+
+                    Console.WriteLine();
+
+                    return !ps.HadErrors;
+                }
+                catch (Exception ex)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine($"[ERROR] Installation failed: {ex.Message}");
+                    Console.ResetColor();
+
+                    return false;
+                }
             }
         }
 
-        static async Task ExecuteRemoteScript(string TwaekName)
+        static async Task<bool> ExecuteRemoteTweakScriptAsync(string tweakName)
         {
-            string scriptUrl = $"https://raw.githubusercontent.com/emadadeldev/itt-tweaks/main/{TwaekName}/run.ps1";
+            string scriptUrl =
+                $"https://raw.githubusercontent.com/emadadeldev/itt-tweaks/main/{tweakName}/run.ps1";
 
-            // Run PowerShell in the same session using PowerShell APIs
             using (PowerShell ps = PowerShell.Create())
             {
                 string psScript = $"irm '{scriptUrl}' | iex";
 
                 ps.AddScript(psScript);
+
                 ps.Streams.Error.DataAdded += (sender, e) =>
                 {
                     var error = ps.Streams.Error[e.Index];
+
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine(error.ToString());
                     Console.ResetColor();
@@ -302,7 +402,22 @@ namespace ITT
                     Console.Write("\r" + info);
                 };
 
-                await Task.Run(() => ps.Invoke());
+                try
+                {
+                    await Task.Run(() => ps.Invoke());
+
+                    Console.WriteLine();
+
+                    return !ps.HadErrors;
+                }
+                catch (Exception ex)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine($"[ERROR] Operation failed: {ex.Message}");
+                    Console.ResetColor();
+
+                    return false;
+                }
             }
         }
     }
