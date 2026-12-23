@@ -48,3 +48,5 @@ ScaffoldingReadMe.txt
 # Signature file
 *.sign
 installer/Release/setup.exe
+installer/installer.vdproj
+*.vdproj
