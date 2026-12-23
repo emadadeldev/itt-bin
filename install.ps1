@@ -1,11 +1,11 @@
 $ittPath = "C:\ProgramData\itt"
-$installerPath = "$env:TEMP\installer.msi"
+$installerPath = "$env:TEMP\ITT.Package.Manager.msi"
 
 # Create directory if not exist
 if (-not (Test-Path $ittPath)) { New-Item -ItemType Directory -Path $ittPath -Force | Out-Null }
 
 # Download ITT Packge manager 
-Invoke-WebRequest "https://github.com/emadadeldev/bin/releases/latest/download/installer.msi" -OutFile $installerPath
+Invoke-WebRequest "https://github.com/emadadeldev/itt-bin/releases/latest/download/ITT.Package.Manager.msi" -OutFile $installerPath
 
 # Start install ITT Packge manager 
 $process = Start-Process msiexec.exe -ArgumentList "/i `"$installerPath`" /q" -NoNewWindow -Wait -PassThru
