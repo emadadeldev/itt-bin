@@ -8,11 +8,18 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Management.Automation;
 using System.Diagnostics;
+using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace ITT
 {
     class Program
     {
+        private const string LatestReleaseUrl = "https://api.github.com/repos/emadadeldev/bin/releases/latest";
+
+        private static readonly string CurrentVersion =
+            Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "1.0.0";
+
         private static readonly HttpClient client = new HttpClient();
 
         static async Task Main(string[] args)
@@ -30,6 +37,14 @@ namespace ITT
 
             switch (args[0].ToLowerInvariant())
             {
+                case "version":
+                case "-version":
+                case "ver":
+                case "v":
+                case "-v":
+                case "-ver":
+                    Console.WriteLine(Ver());
+                    break;
                 case "i":
                 case "-i":
                 case "-install":
@@ -55,6 +70,13 @@ namespace ITT
                     Console.WriteLine("[ERROR] Unknown command. Use 'itt help'.");
                     break;
             }
+        }
+
+
+        static string Ver()
+        {
+            return System.Reflection.Assembly.GetEntryAssembly()
+                ?.GetName().Version?.ToString(3) ?? "Unknown";
         }
 
         static void DisplayHelp()
